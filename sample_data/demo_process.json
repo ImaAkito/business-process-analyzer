@@ -1,0 +1,322 @@
+{
+  "process_id": "process.procurement_request",
+  "name": "Обработка заявки на закупку",
+  "description": "Демонстрационный процесс обработки заявки на закупку, включающий проверку, согласование, доработку, подготовку договора и архивирование.",
+  "subprocesses": [
+    {
+      "id": "sub.review",
+      "name": "Согласование заявки",
+      "description": "Подпроцесс проверки и утверждения заявки."
+    },
+    {
+      "id": "sub.contract",
+      "name": "Подготовка договора",
+      "description": "Подпроцесс формирования и регистрации договора."
+    }
+  ],
+  "departments": [
+    {
+      "id": "dept.procurement",
+      "name": "Отдел закупок"
+    },
+    {
+      "id": "dept.finance",
+      "name": "Финансовый отдел"
+    },
+    {
+      "id": "dept.management",
+      "name": "Руководство"
+    }
+  ],
+  "performers": [
+    {
+      "id": "perf.specialist",
+      "name": "Специалист отдела закупок",
+      "department_id": "dept.procurement"
+    },
+    {
+      "id": "perf.analyst",
+      "name": "Финансовый аналитик",
+      "department_id": "dept.finance"
+    },
+    {
+      "id": "perf.manager",
+      "name": "Руководитель направления",
+      "department_id": "dept.management"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res.erp",
+      "name": "ERP-система"
+    },
+    {
+      "id": "res.docs",
+      "name": "Шаблон договоров"
+    },
+    {
+      "id": "res.archive",
+      "name": "Архив документов"
+    }
+  ],
+  "events": [
+    {
+      "id": "event.request_received",
+      "name": "Поступила заявка"
+    }
+  ],
+  "input_data": [
+    {
+      "id": "input.request_form",
+      "name": "Форма заявки"
+    },
+    {
+      "id": "input.budget_limit",
+      "name": "Лимит бюджета"
+    }
+  ],
+  "output_data": [
+    {
+      "id": "output.review_note",
+      "name": "Протокол согласования"
+    },
+    {
+      "id": "output.archive_record",
+      "name": "Архивная запись"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "condition.limit_check",
+      "name": "Проверка лимита бюджета"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.compliance",
+      "name": "Регламент закупочной процедуры"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc.contract",
+      "name": "Проект договора"
+    }
+  ],
+  "results": [
+    {
+      "id": "result.registered",
+      "name": "Заявка зарегистрирована"
+    },
+    {
+      "id": "result.approved",
+      "name": "Заявка согласована"
+    },
+    {
+      "id": "result.contract_ready",
+      "name": "Договор подготовлен"
+    },
+    {
+      "id": "result.archived",
+      "name": "Документы архивированы"
+    }
+  ],
+  "extra_entities": {
+    "role": [
+      {
+        "id": "role.request_owner",
+        "name": "Координатор заявки"
+      },
+      {
+        "id": "role.finance_controller",
+        "name": "Финансовый контролер"
+      },
+      {
+        "id": "role.approval_owner",
+        "name": "Владелец согласования"
+      },
+      {
+        "id": "role.contract_owner",
+        "name": "Ответственный за договор"
+      },
+      {
+        "id": "role.archive_owner",
+        "name": "Ответственный за архив"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "task.register",
+      "name": "Зарегистрировать заявку",
+      "performer_id": "perf.specialist",
+      "subprocess_id": "sub.review",
+      "task_type": "manual",
+      "duration_minutes": 15,
+      "error_probability": 0.08,
+      "responsible_role_id": "role.request_owner",
+      "resource_ids": [
+        "res.erp"
+      ],
+      "trigger_event_ids": [
+        "event.request_received"
+      ],
+      "input_ids": [
+        "input.request_form"
+      ],
+      "output_ids": [
+        "output.review_note"
+      ],
+      "rule_ids": [
+        "rule.compliance"
+      ],
+      "result_id": "result.registered"
+    },
+    {
+      "id": "task.check_budget",
+      "name": "Проверить бюджет",
+      "performer_id": "perf.analyst",
+      "subprocess_id": "sub.review",
+      "task_type": "control_point",
+      "duration_minutes": 25,
+      "error_probability": 0.12,
+      "responsible_role_id": "role.finance_controller",
+      "decision_role_id": "role.finance_controller",
+      "predecessor_ids": [
+        "task.register"
+      ],
+      "resource_ids": [
+        "res.erp"
+      ],
+      "input_ids": [
+        "input.budget_limit"
+      ],
+      "condition_ids": [
+        "condition.limit_check"
+      ],
+      "result_id": "result.registered"
+    },
+    {
+      "id": "task.manager_review",
+      "name": "Согласовать заявку",
+      "performer_id": "perf.manager",
+      "subprocess_id": "sub.review",
+      "task_type": "control_point",
+      "duration_minutes": 18,
+      "error_probability": 0.09,
+      "responsible_role_id": "role.approval_owner",
+      "decision_role_id": "role.approval_owner",
+      "predecessor_ids": [
+        "task.check_budget"
+      ],
+      "resource_ids": [
+        "res.erp"
+      ],
+      "result_id": "result.approved"
+    },
+    {
+      "id": "task.rework_request",
+      "name": "Вернуть на доработку",
+      "performer_id": "perf.specialist",
+      "subprocess_id": "sub.review",
+      "task_type": "manual",
+      "duration_minutes": 20,
+      "error_probability": 0.11,
+      "responsible_role_id": "role.request_owner",
+      "predecessor_ids": [
+        "task.manager_review"
+      ],
+      "resource_ids": [
+        "res.erp"
+      ],
+      "result_id": "result.registered"
+    },
+    {
+      "id": "task.prepare_contract_a",
+      "name": "Подготовить проект договора",
+      "performer_id": "perf.analyst",
+      "subprocess_id": "sub.contract",
+      "task_type": "manual",
+      "duration_minutes": 40,
+      "error_probability": 0.14,
+      "responsible_role_id": "role.contract_owner",
+      "predecessor_ids": [
+        "task.manager_review"
+      ],
+      "resource_ids": [
+        "res.docs"
+      ],
+      "document_ids": [
+        "doc.contract"
+      ],
+      "result_id": "result.contract_ready"
+    },
+    {
+      "id": "task.prepare_contract_b",
+      "name": "Подготовить проект договора",
+      "performer_id": "perf.analyst",
+      "subprocess_id": "sub.contract",
+      "task_type": "manual",
+      "duration_minutes": 38,
+      "error_probability": 0.13,
+      "responsible_role_id": "role.contract_owner",
+      "predecessor_ids": [
+        "task.manager_review"
+      ],
+      "resource_ids": [
+        "res.docs"
+      ],
+      "document_ids": [
+        "doc.contract"
+      ],
+      "result_id": "result.contract_ready"
+    },
+    {
+      "id": "task.archive",
+      "name": "Архивировать документы",
+      "performer_id": "perf.specialist",
+      "subprocess_id": "sub.contract",
+      "task_type": "automatic",
+      "duration_minutes": 10,
+      "error_probability": 0.03,
+      "responsible_role_id": "role.archive_owner",
+      "predecessor_ids": [
+        "task.prepare_contract_a"
+      ],
+      "resource_ids": [
+        "res.archive",
+        "res.docs"
+      ],
+      "output_ids": [
+        "output.archive_record"
+      ],
+      "document_ids": [
+        "doc.contract"
+      ],
+      "result_id": "result.archived"
+    },
+    {
+      "id": "task.manual_audit",
+      "name": "Ручная сверка архива",
+      "performer_id": "perf.specialist",
+      "subprocess_id": "sub.contract",
+      "task_type": "control_point",
+      "duration_minutes": 30,
+      "error_probability": 0.17,
+      "responsible_role_id": "role.archive_owner",
+      "decision_role_id": "role.finance_controller",
+      "resource_ids": [
+        "res.archive"
+      ],
+      "result_id": "result.archived"
+    }
+  ],
+  "relations": [
+    {
+      "source": "task.rework_request",
+      "target": "task.check_budget",
+      "type": "precedes",
+      "description": "После доработки заявка снова проходит финансовую проверку."
+    }
+  ]
+}

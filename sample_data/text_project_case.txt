@@ -1,0 +1,33 @@
+process_id: process.invoice_control
+name: Контроль счёта на оплату
+description: Упрощённый текстовый сценарий для демонстрации импорта не из JSON.
+
+[departments]
+dept.finance | Финансовый отдел
+dept.management | Руководство
+
+[performers]
+perf.accountant | Бухгалтер | department=dept.finance
+perf.controller | Финансовый контролёр | department=dept.finance
+perf.head | Руководитель | department=dept.management
+
+[resources]
+res.erp | ERP-система
+res.archive | Архив файлов
+
+[events]
+event.invoice_received | Счёт получен
+
+[documents]
+doc.invoice | Счёт на оплату
+
+[results]
+result.registered | Счёт зарегистрирован
+result.checked | Счёт проверен
+result.approved | Счёт одобрен
+
+[tasks]
+task.register | Зарегистрировать счёт | performer=perf.accountant | event=event.invoice_received | document=doc.invoice | resource=res.erp | result=result.registered
+task.check | Проверить счёт | performer=perf.controller | predecessor=task.register | resource=res.erp | result=result.checked
+task.approve | Согласовать счёт | performer=perf.head | predecessor=task.check | resource=res.erp | result=result.approved
+task.archive | Архивировать документы | performer=perf.accountant | predecessor=task.approve | resource=res.archive | document=doc.invoice | result=result.approved

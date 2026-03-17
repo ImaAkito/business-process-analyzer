@@ -1,0 +1,175 @@
+{
+  "process_id": "process.document_approval",
+  "name": "Согласование служебной записки",
+  "description": "Процесс регистрации, проверки и согласования служебной записки с контролем замечаний.",
+  "subprocesses": [
+    {
+      "id": "sub.review",
+      "name": "Экспертная проверка"
+    },
+    {
+      "id": "sub.approval",
+      "name": "Утверждение"
+    }
+  ],
+  "departments": [
+    {
+      "id": "dept.office",
+      "name": "Канцелярия"
+    },
+    {
+      "id": "dept.legal",
+      "name": "Юридический отдел"
+    },
+    {
+      "id": "dept.board",
+      "name": "Аппарат руководителя"
+    }
+  ],
+  "performers": [
+    {
+      "id": "perf.clerk",
+      "name": "Делопроизводитель",
+      "department_id": "dept.office"
+    },
+    {
+      "id": "perf.lawyer",
+      "name": "Юрист",
+      "department_id": "dept.legal"
+    },
+    {
+      "id": "perf.director",
+      "name": "Руководитель",
+      "department_id": "dept.board"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res.edms",
+      "name": "СЭД"
+    },
+    {
+      "id": "res.template",
+      "name": "Шаблон записки"
+    }
+  ],
+  "events": [
+    {
+      "id": "event.note_created",
+      "name": "Записка создана"
+    }
+  ],
+  "input_data": [
+    {
+      "id": "input.note_draft",
+      "name": "Черновик записки"
+    }
+  ],
+  "output_data": [
+    {
+      "id": "output.approval_log",
+      "name": "Лист согласования"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.office",
+      "name": "Регламент документооборота"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc.note",
+      "name": "Служебная записка"
+    }
+  ],
+  "results": [
+    {
+      "id": "result.registered",
+      "name": "Записка зарегистрирована"
+    },
+    {
+      "id": "result.reviewed",
+      "name": "Замечания обработаны"
+    },
+    {
+      "id": "result.approved",
+      "name": "Записка утверждена"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task.register",
+      "name": "Зарегистрировать записку",
+      "performer_id": "perf.clerk",
+      "subprocess_id": "sub.review",
+      "trigger_event_ids": [
+        "event.note_created"
+      ],
+      "input_ids": [
+        "input.note_draft"
+      ],
+      "document_ids": [
+        "doc.note"
+      ],
+      "resource_ids": [
+        "res.edms"
+      ],
+      "rule_ids": [
+        "rule.office"
+      ],
+      "result_id": "result.registered"
+    },
+    {
+      "id": "task.legal_review",
+      "name": "Проверить записку",
+      "performer_id": "perf.lawyer",
+      "subprocess_id": "sub.review",
+      "predecessor_ids": [
+        "task.register"
+      ],
+      "resource_ids": [
+        "res.edms",
+        "res.template"
+      ],
+      "result_id": "result.reviewed"
+    },
+    {
+      "id": "task.rework",
+      "name": "Вернуть на исправление",
+      "performer_id": "perf.clerk",
+      "subprocess_id": "sub.review",
+      "predecessor_ids": [
+        "task.legal_review"
+      ],
+      "resource_ids": [
+        "res.edms"
+      ],
+      "result_id": "result.reviewed"
+    },
+    {
+      "id": "task.approve",
+      "name": "Утвердить записку",
+      "performer_id": "perf.director",
+      "subprocess_id": "sub.approval",
+      "predecessor_ids": [
+        "task.legal_review"
+      ],
+      "resource_ids": [
+        "res.edms"
+      ],
+      "output_ids": [
+        "output.approval_log"
+      ],
+      "result_id": "result.approved"
+    }
+  ],
+  "relations": [
+    {
+      "source": "task.rework",
+      "target": "task.legal_review",
+      "type": "precedes",
+      "description": "После исправлений документ повторно проходит юридическую проверку."
+    }
+  ]
+}

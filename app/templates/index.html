@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Research Prototype</p>
+        <h1>{{ title }}</h1>
+        <p class="hero-text">
+          Локальный демонстрационный модуль для построения семантической модели знаний,
+          анализа структуры бизнес-процессов, выполнения семантических запросов и
+          подготовки отчёта по найденным рискам.
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-chip">JSON и текстовый ввод</div>
+        <div class="stat-chip">Граф знаний</div>
+        <div class="stat-chip">Снимки анализа</div>
+        <div class="stat-chip">HTML / TXT / PDF</div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel editor-panel">
+        <div class="section-head">
+          <h2>Источник данных</h2>
+          <p>
+            Выберите формат входа, загрузите демонстрационный сценарий, локальный файл
+            или вставьте описание процесса вручную.
+          </p>
+        </div>
+
+        <div class="control-grid">
+          <label class="field">
+            <span>Формат входа</span>
+            <select id="source-format"></select>
+          </label>
+
+          <label class="field">
+            <span>Демо-сценарий</span>
+            <select id="demo-select"></select>
+          </label>
+
+          <div class="field action-field">
+            <span>Действие</span>
+            <button id="load-demo" class="button primary" type="button">Загрузить демо</button>
+          </div>
+
+          <label class="field">
+            <span>Снимок</span>
+            <select id="snapshot-select"></select>
+          </label>
+
+          <div class="field action-field">
+            <span>Действие</span>
+            <button id="load-snapshot" class="button secondary" type="button">Открыть снимок</button>
+          </div>
+
+          <label class="field action-field file-button">
+            <span>Локальный файл</span>
+            <input id="file-input" type="file" accept=".json,.txt,application/json,text/plain">
+            Загрузить файл
+          </label>
+        </div>
+
+        <div class="toolbar">
+          <button id="analyze-process" class="button accent" type="button">Построить модель и анализ</button>
+          <button id="save-snapshot" class="button secondary" type="button">Сохранить снимок</button>
+          <button id="toggle-source" class="button secondary" type="button">Свернуть источник</button>
+        </div>
+
+        <div id="status-banner" class="status status-neutral">
+          Подготовьте входные данные и запустите анализ.
+        </div>
+
+        <div id="editor-meta" class="editor-meta" hidden></div>
+
+        <div id="editor-source" class="editor-source">
+          <textarea
+            id="json-input"
+            spellcheck="false"
+            placeholder="Вставьте сюда JSON-описание или упрощённый текстовый сценарий процесса"
+          ></textarea>
+
+          <details class="schema-note">
+            <summary>Подсказка по формату входных данных</summary>
+            <div class="note-grid">
+              <section class="note-block">
+                <h3>JSON</h3>
+                <p>
+                  Минимально полезный набор включает поля <code>process_id</code>, <code>name</code>,
+                  <code>tasks</code>, <code>performers</code>, <code>resources</code>,
+                  <code>input_data</code>, <code>output_data</code> и при необходимости
+                  <code>relations</code>.
+                </p>
+                <p>
+                  Для задачи поддерживаются поля <code>id</code>, <code>name</code>,
+                  <code>performer_id</code>, <code>predecessor_ids</code>, <code>depends_on_ids</code>,
+                  <code>resource_ids</code>, <code>input_ids</code>, <code>output_ids</code>,
+                  <code>document_ids</code>, <code>rule_ids</code> и <code>result_id</code>.
+                </p>
+              </section>
+
+              <section class="note-block">
+                <h3>Текстовый формат</h3>
+                <p>Поддерживается упрощённый сценарий с секциями вида:</p>
+                <pre class="note-example">process_id: process.sample
+name: Обработка заявки
+
+[performers]
+perf.manager | Менеджер
+
+[tasks]
+task.receive | Принять заявку | performer=perf.manager | result=result.accepted
+
+[relations]
+task.receive -> result.accepted | produces_result</pre>
+              </section>
+            </div>
+            <p class="note-foot">
+              Прототип ориентирован на демонстрацию исследовательской идеи и использует
+              упрощённый формат описания процесса без полного покрытия промышленных нотаций.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="section-head">
+          <h2>Результаты анализа</h2>
+          <p>
+            После построения модели здесь появятся структура процесса, замечания по входным
+            данным, проблемные участки, интерактивный граф знаний, семантические запросы
+            и отчёт.
+          </p>
+        </div>
+
+        <div id="analysis-empty" class="empty-state">
+          Модель ещё не построена. Можно начать с демонстрационного сценария и затем
+          переключиться на собственное описание процесса.
+        </div>
+
+        <div id="analysis-results" hidden>
+          <div id="summary-cards" class="summary-cards"></div>
+
+          <div class="grid-two">
+            <section class="subpanel">
+              <h3>Процессные показатели</h3>
+              <div class="list-block">
+                <h4>Сводные метрики</h4>
+                <div id="process-metrics-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Типы задач</h4>
+                <div id="task-types-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Избыточная ручная работа</h4>
+                <div id="manual-work-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Лишние этапы согласования</h4>
+                <div id="approval-issues-list" class="list-output"></div>
+              </div>
+            </section>
+
+            <section class="subpanel">
+              <h3>Нагрузка и риск</h3>
+              <div class="list-block">
+                <h4>Загрузка исполнителей</h4>
+                <div id="performer-load-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Критичные по риску задачи</h4>
+                <div id="high-risk-tasks-list" class="list-output"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-two">
+            <section class="subpanel">
+              <h3>Диагностика входных данных</h3>
+              <div class="list-block">
+                <h4>Ошибки</h4>
+                <div id="validation-errors" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Предупреждения</h4>
+                <div id="validation-warnings" class="list-output"></div>
+              </div>
+            </section>
+
+            <section class="subpanel">
+              <h3>Логические проблемы</h3>
+              <div class="list-block">
+                <h4>Подозрительные петли</h4>
+                <div id="cycles-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Дубли задач</h4>
+                <div id="duplicates-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Без входящих связей</h4>
+                <div id="no-incoming-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Без исходящих связей</h4>
+                <div id="no-outgoing-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Полностью изолированные задачи</h4>
+                <div id="isolated-list" class="list-output"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-two">
+            <section class="subpanel">
+              <h3>Узкие места и нагрузка</h3>
+              <div class="list-block">
+                <h4>Перегруженные исполнители</h4>
+                <div id="overloaded-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Общие ресурсы</h4>
+                <div id="resources-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Кандидаты в узкие места</h4>
+                <div id="bottlenecks-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Узлы высокой связности</h4>
+                <div id="connectivity-list" class="list-output"></div>
+              </div>
+            </section>
+
+            <section class="subpanel">
+              <h3>Рекомендации</h3>
+              <div id="recommendations-list" class="recommendations"></div>
+            </section>
+          </div>
+
+          <div class="grid-two">
+            <section class="subpanel">
+              <h3>Последовательности выполнения</h3>
+              <div class="list-block">
+                <h4>Базовые цепочки</h4>
+                <div id="sequences-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Наиболее длинные пути</h4>
+                <div id="longest-paths-list" class="list-output"></div>
+              </div>
+            </section>
+
+            <section class="subpanel">
+              <h3>Структура модели</h3>
+              <div class="list-block">
+                <h4>Типы сущностей</h4>
+                <div id="entity-counts-list" class="list-output"></div>
+              </div>
+              <div class="list-block">
+                <h4>Типы связей</h4>
+                <div id="relation-counts-list" class="list-output"></div>
+              </div>
+            </section>
+          </div>
+
+          <section class="subpanel graph-panel">
+            <div class="graph-head">
+              <div>
+                <h3>Граф знаний</h3>
+                <p>
+                  Масштабируйте сцену колёсиком мыши, перетаскивайте полотно, ищите узлы,
+                  фильтруйте типы сущностей и включайте режимы проблемных участков.
+                </p>
+              </div>
+              <div id="graph-legend" class="legend"></div>
+            </div>
+
+            <div class="graph-control-grid">
+              <label class="field compact">
+                <span>Поиск узла</span>
+                <div class="inline-control">
+                  <input id="graph-search" type="text" placeholder="Имя или идентификатор">
+                  <button id="graph-search-button" class="button secondary" type="button">Найти</button>
+                </div>
+              </label>
+
+              <label class="field compact">
+                <span>Режим проблем</span>
+                <select id="graph-problem-filter"></select>
+              </label>
+
+              <label class="field compact">
+                <span>Режим связей</span>
+                <select id="graph-relation-mode"></select>
+              </label>
+
+              <label class="check-field">
+                <input id="graph-show-derived" type="checkbox" checked>
+                <span>Показывать производные связи</span>
+              </label>
+
+              <label class="check-field">
+                <input id="graph-show-edge-labels" type="checkbox">
+                <span>Показывать подписи связей</span>
+              </label>
+            </div>
+
+            <div class="type-filter-block">
+              <div class="type-filter-head">
+                <h4>Типы сущностей на графе</h4>
+                <button id="graph-reset-filters" class="button secondary" type="button">Сбросить фильтры</button>
+              </div>
+              <div id="graph-type-filters" class="type-filters"></div>
+            </div>
+
+            <div class="graph-toolbar">
+              <div class="graph-actions">
+                <button id="graph-zoom-in" class="button secondary" type="button">+</button>
+                <button id="graph-zoom-out" class="button secondary" type="button">-</button>
+                <button id="graph-fit" class="button secondary" type="button">Вписать</button>
+                <button id="graph-reset-selection" class="button secondary" type="button">Снять выбор</button>
+              </div>
+              <p class="graph-tip">
+                По клику на узел справа открывается карточка с типом, идентификатором,
+                описанием и входящими и исходящими связями.
+              </p>
+            </div>
+
+            <div class="graph-workspace">
+              <div id="graph-viewport" class="graph-scroll">
+                <svg id="graph-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+              </div>
+
+              <aside id="graph-details" class="graph-details">
+                <h4>Выбранный узел</h4>
+                <p class="empty-copy">
+                  Выберите элемент графа, чтобы увидеть его тип, идентификатор и ближайшие связи.
+                </p>
+              </aside>
+            </div>
+          </section>
+
+          <div class="grid-two lower-grid">
+            <section class="subpanel">
+              <div class="query-head">
+                <div>
+                  <h3>Семантические запросы</h3>
+                  <p>
+                    Выполните один из предопределённых запросов к графу знаний и при
+                    необходимости добавьте результат в итоговый отчёт.
+                  </p>
+                </div>
+              </div>
+
+              <div class="query-controls">
+                <label>
+                  <span>Тип запроса</span>
+                  <select id="query-select"></select>
+                </label>
+
+                <label id="query-target-group">
+                  <span>Целевой элемент</span>
+                  <select id="query-target-select"></select>
+                </label>
+
+                <button id="run-query" class="button secondary" type="button">Выполнить запрос</button>
+              </div>
+
+              <div id="query-result" class="query-result"></div>
+            </section>
+
+            <section class="subpanel report-panel">
+              <div class="report-head">
+                <div>
+                  <h3>Отчёт</h3>
+                  <p>
+                    Предпросмотр HTML-отчёта обновляется после анализа и после выполнения
+                    пользовательских запросов.
+                  </p>
+                </div>
+                <div class="report-actions">
+                  <button id="export-html" class="button secondary" type="button">HTML</button>
+                  <button id="export-txt" class="button secondary" type="button">TXT</button>
+                  <button id="export-pdf" class="button secondary" type="button">PDF</button>
+                </div>
+              </div>
+
+              <iframe id="report-frame" title="Предпросмотр отчёта"></iframe>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

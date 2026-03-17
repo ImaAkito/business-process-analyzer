@@ -1,0 +1,131 @@
+{
+  "process_id": "process.project_task_management",
+  "name": "Управление проектной задачей",
+  "description": "Процесс постановки, выполнения и приёмки проектной задачи с контролем сроков и качества.",
+  "subprocesses": [
+    {
+      "id": "sub.planning",
+      "name": "Планирование"
+    },
+    {
+      "id": "sub.delivery",
+      "name": "Сдача результата"
+    }
+  ],
+  "departments": [
+    {
+      "id": "dept.pm",
+      "name": "Проектный офис"
+    },
+    {
+      "id": "dept.dev",
+      "name": "Команда разработки"
+    },
+    {
+      "id": "dept.qa",
+      "name": "Контроль качества"
+    }
+  ],
+  "performers": [
+    {
+      "id": "perf.pm",
+      "name": "Менеджер проекта",
+      "department_id": "dept.pm"
+    },
+    {
+      "id": "perf.dev",
+      "name": "Разработчик",
+      "department_id": "dept.dev"
+    },
+    {
+      "id": "perf.qa",
+      "name": "Тестировщик",
+      "department_id": "dept.qa"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res.tracker",
+      "name": "Трекер задач"
+    },
+    {
+      "id": "res.repo",
+      "name": "Репозиторий"
+    }
+  ],
+  "events": [
+    {
+      "id": "event.request",
+      "name": "Поступил запрос на задачу"
+    }
+  ],
+  "results": [
+    {
+      "id": "result.planned",
+      "name": "Задача спланирована"
+    },
+    {
+      "id": "result.done",
+      "name": "Разработка завершена"
+    },
+    {
+      "id": "result.accepted",
+      "name": "Результат принят"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task.plan",
+      "name": "Сформировать план задачи",
+      "performer_id": "perf.pm",
+      "subprocess_id": "sub.planning",
+      "trigger_event_ids": [
+        "event.request"
+      ],
+      "resource_ids": [
+        "res.tracker"
+      ],
+      "result_id": "result.planned"
+    },
+    {
+      "id": "task.implement",
+      "name": "Реализовать задачу",
+      "performer_id": "perf.dev",
+      "subprocess_id": "sub.delivery",
+      "predecessor_ids": [
+        "task.plan"
+      ],
+      "resource_ids": [
+        "res.repo",
+        "res.tracker"
+      ],
+      "result_id": "result.done"
+    },
+    {
+      "id": "task.test",
+      "name": "Проверить результат",
+      "performer_id": "perf.qa",
+      "subprocess_id": "sub.delivery",
+      "predecessor_ids": [
+        "task.implement"
+      ],
+      "resource_ids": [
+        "res.tracker"
+      ],
+      "result_id": "result.done"
+    },
+    {
+      "id": "task.accept",
+      "name": "Принять результат",
+      "performer_id": "perf.pm",
+      "subprocess_id": "sub.delivery",
+      "predecessor_ids": [
+        "task.test"
+      ],
+      "resource_ids": [
+        "res.tracker"
+      ],
+      "result_id": "result.accepted"
+    }
+  ]
+}

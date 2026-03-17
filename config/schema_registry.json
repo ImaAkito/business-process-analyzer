@@ -1,0 +1,11 @@
+{
+  "entity_labels": {
+    "milestone": "Контрольная точка"
+  },
+  "relation_labels": {
+    "validated_by": "валидируется сущностью"
+  },
+  "supported_formats": {
+    "auto": "Автоматическое определение"
+  }
+}
